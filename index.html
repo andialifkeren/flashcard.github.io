@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="HSK 4B" />
   <title>HSK 4B Flashcards andialif.ff</title>
-  <link rel="stylesheet" href="style.css?v=9" />
+  <link rel="stylesheet" href="style.css?v=13" />
 </head>
 <body>
   <div class="app-container">
@@ -44,6 +44,21 @@
         <button class="chapter-btn" data-chapter="all">Semua (154)</button>
       </nav>
 
+      <!-- Panel Gabung Bab (Muncul hanya saat tab "Semua" aktif) -->
+      <div id="customMergePanel" class="hidden" style="margin-bottom: 12px; padding: 10px 12px; border-radius: 12px; background: var(--bg-card); border: 1px solid var(--border-color);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px;">
+          <span style="font-size: 0.8rem; font-weight: 600; color: var(--text-muted);">Pilih bab yang digabung:</span>
+          <button id="selectAllMergeBtn" class="secondary-btn" style="padding: 4px 10px; font-size: 0.78rem;">✓ Semua (154)</button>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 6px;" id="mergeCheckboxes">
+          <button class="secondary-btn merge-chip active" data-merge-ch="16" style="padding: 6px 10px; font-size: 0.82rem;">✓ Bab 16</button>
+          <button class="secondary-btn merge-chip active" data-merge-ch="17" style="padding: 6px 10px; font-size: 0.82rem;">✓ Bab 17</button>
+          <button class="secondary-btn merge-chip active" data-merge-ch="18" style="padding: 6px 10px; font-size: 0.82rem;">✓ Bab 18</button>
+          <button class="secondary-btn merge-chip active" data-merge-ch="19" style="padding: 6px 10px; font-size: 0.82rem;">✓ Bab 19</button>
+          <button class="secondary-btn merge-chip active" data-merge-ch="20" style="padding: 6px 10px; font-size: 0.82rem;">✓ Bab 20</button>
+        </div>
+      </div>
+
       <!-- Mode Tabs -->
       <div class="mode-tabs">
         <button class="mode-btn active" data-mode="flashcard">🃏 Flashcard</button>
@@ -61,8 +76,9 @@
           <option value="learned">Sudah Hafal</option>
         </select>
         <div class="toolbar-actions">
+          <button id="autoPlayBtn" class="secondary-btn" title="Putar Audio Otomatis Beruntun">▶️ Auto-Play</button>
           <button id="shuffleBtn" class="secondary-btn">🔀 Acak</button>
-          <button id="resetProgressBtn" class="secondary-btn danger-text">↺ Reset Bab</button>
+          <button id="resetProgressBtn" class="secondary-btn danger-text">↺ Reset</button>
         </div>
       </div>
 
@@ -131,8 +147,11 @@
     <section id="quizView" class="view-section">
       <div class="toolbar">
         <select id="quizType" class="select-input">
-          <option value="hanzi_match">Tebak Hanzi Mirip</option>
+          <option value="hanzi_to_meaning">Hanzi → Tebak Arti</option>
+          <option value="meaning_to_hanzi">Arti → Tebak Hanzi</option>
+          <option value="listening_to_hanzi">Dengar Audio → Tebak Hanzi</option>
           <option value="cloze">Kalimat Rumpang</option>
+          <option value="scramble">Susun Kalimat</option>
         </select>
         <select id="quizFilter" class="select-input">
           <option value="all">Semua Kata Bab Ini</option>
@@ -158,14 +177,28 @@
           <button id="quizAudioBtn" class="secondary-btn" title="Dengarkan Pelafalan">🔊 Dengarkan</button>
         </div>
 
+        <!-- Area Pilihan Ganda (untuk mode pilihan ganda) -->
         <div class="quiz-options" id="quizOptions"></div>
+
+        <!-- Area Susun Kalimat (khusus mode Susun Kalimat) -->
+        <div id="scrambleArea" class="hidden">
+          <div id="scrambleAnswerBox" class="scramble-answer-box">
+            <span class="scramble-placeholder">Ketuk potongan kata di bawah sesuai urutan kalimat...</span>
+          </div>
+          <div id="scrambleBank" class="scramble-bank"></div>
+          <div style="display: flex; gap: 8px; margin-top: 12px;">
+            <button id="clearScrambleBtn" class="secondary-btn" style="flex: 1;">↺ Ulang Susunan</button>
+            <button id="checkScrambleBtn" class="primary-btn" style="flex: 2; margin-top: 0;">Cek Kalimat ✓</button>
+          </div>
+        </div>
+
         <div class="quiz-feedback hidden" id="quizFeedback"></div>
         <button id="nextQuizBtn" class="primary-btn hidden">Soal Berikutnya →</button>
       </div>
     </section>
   </div>
 
-  <script src="data.js?v=9"></script>
-  <script src="script.js?v=9"></script>
+  <script src="data.js?v=13"></script>
+  <script src="script.js?v=13"></script>
 </body>
 </html>
