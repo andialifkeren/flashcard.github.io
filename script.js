@@ -231,7 +231,6 @@ document.addEventListener("DOMContentLoaded", () => {
   // KUIS: Jumlah soal sesuai seluruh kosakata pada bab yang dipilih
   function startQuiz() {
     const pool = getChapterWords();
-    // Acak urutan seluruh kata di bab aktif
     const shuffled = [...pool];
     for (let i = shuffled.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
@@ -359,7 +358,7 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-    // 8. Jawaban Kuis + Auto-Sync Status Hafalan
+    // 8. Jawaban Kuis + Auto-Sync Status Hafalan + Auto-Scroll ke Tombol Next
     const quizOpt = e.target.closest("[data-option-id]");
     if (quizOpt && !quizAnswered) {
       quizAnswered = true;
@@ -396,9 +395,16 @@ document.addEventListener("DOMContentLoaded", () => {
       const nextBtn = document.getElementById("nextQuizBtn");
       nextBtn.textContent = quizIndex + 1 < quizQuestions.length ? "Soal Berikutnya →" : "Selesai & Ulangi Bab Ini ↺";
       nextBtn.classList.remove("hidden");
+
+      // Otomatis scroll halus ke bawah agar tombol Next langsung terlihat di HP
+      setTimeout(() => {
+        nextBtn.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }, 80);
+
       return;
     }
 
+    // 9. Klik Tombol Next di Kuis + Auto-Scroll ke Soal Baru
     if (e.target.closest("#nextQuizBtn")) {
       if (quizIndex + 1 < quizQuestions.length) {
         quizIndex++;
@@ -406,6 +412,7 @@ document.addEventListener("DOMContentLoaded", () => {
       } else {
         startQuiz();
       }
+      document.getElementById("quizContainer").scrollIntoView({ behavior: "smooth", block: "start" });
     }
   });
 
