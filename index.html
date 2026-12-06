@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="HSK 4B" />
   <title>HSK 4B Flashcards andialif.ff</title>
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=9" />
 </head>
 <body>
   <div class="app-container">
@@ -15,7 +15,7 @@
     <header class="app-header">
       <div class="header-top">
         <div>
-          <h1>赢帝华 andialifkeren</h1>
+          <h1>HSK 4B Flashcards</h1>
           <p class="subtitle">Bab 16 – Bab 20 (154 Kosakata)</p>
         </div>
         <button id="themeToggle" class="icon-btn" title="Ganti Tema" aria-label="Ganti Tema">
@@ -127,18 +127,22 @@
       <div id="vocabListContainer" class="vocab-list"></div>
     </section>
 
-  <!-- VIEW 3: KUIS CEPAT -->
+    <!-- VIEW 3: KUIS CEPAT -->
     <section id="quizView" class="view-section">
       <div class="toolbar">
+        <select id="quizType" class="select-input">
+          <option value="hanzi_match">Tebak Hanzi Mirip</option>
+          <option value="cloze">Kalimat Rumpang</option>
+        </select>
         <select id="quizFilter" class="select-input">
           <option value="all">Semua Kata Bab Ini</option>
           <option value="unlearned">Hanya Belum Hafal</option>
         </select>
-        <button id="restartQuizBtn" class="secondary-btn">↺ Acak Ulang</button>
+        <button id="restartQuizBtn" class="secondary-btn">↺ Acak</button>
       </div>
 
       <div id="quizEmptyState" class="empty-state hidden">
-        <p>kerenn ko sudah hafal semua</p>
+        <p>🎉 Mantap! Semua kosakata pada bab ini sudah hafal.</p>
         <button id="quizShowAllBtn" class="primary-btn">Latihan Semua Kata Bab Ini</button>
       </div>
 
@@ -150,6 +154,7 @@
 
         <div class="quiz-question-box">
           <div class="quiz-hanzi" id="quizHanzi">博士</div>
+          <p id="quizSubPrompt" class="subtitle hidden" style="margin-bottom: 12px;"></p>
           <button id="quizAudioBtn" class="secondary-btn" title="Dengarkan Pelafalan">🔊 Dengarkan</button>
         </div>
 
@@ -160,8 +165,7 @@
     </section>
   </div>
 
-  <!-- PENTING: Urutan pemanggilan script harus data.js dulu baru script.js -->
-  <script src="data.js?v=5"></script>
-  <script src="script.js?v=5"></script>
+  <script src="data.js?v=9"></script>
+  <script src="script.js?v=9"></script>
 </body>
 </html>
