@@ -127,12 +127,25 @@
       <div id="vocabListContainer" class="vocab-list"></div>
     </section>
 
-    <!-- VIEW 3: KUIS CEPAT -->
+  <!-- VIEW 3: KUIS CEPAT -->
     <section id="quizView" class="view-section">
+      <div class="toolbar">
+        <select id="quizFilter" class="select-input">
+          <option value="all">Semua Kata Bab Ini</option>
+          <option value="unlearned">Hanya Belum Hafal</option>
+        </select>
+        <button id="restartQuizBtn" class="secondary-btn">↺ Acak Ulang</button>
+      </div>
+
+      <div id="quizEmptyState" class="empty-state hidden">
+        <p>kerenn ko sudah hafal semua</p>
+        <button id="quizShowAllBtn" class="primary-btn">Latihan Semua Kata Bab Ini</button>
+      </div>
+
       <div class="quiz-card" id="quizContainer">
         <div class="quiz-header">
-          <span id="quizProgress">Soal 1 / 10</span>
-          <span id="quizScore">Skor: 0</span>
+          <span id="quizProgress">Soal 1 / 31</span>
+          <span id="quizScore">Benar: 0 / 31</span>
         </div>
 
         <div class="quiz-question-box">
@@ -147,8 +160,8 @@
     </section>
   </div>
 
-<!-- Tambahkan ?v=2 agar Safari iPhone XR memuat file terbaru -->
-  <script src="data.js?v=3"></script>
-  <script src="script.js?v=3"></script>
+  <!-- PENTING: Urutan pemanggilan script harus data.js dulu baru script.js -->
+  <script src="data.js?v=5"></script>
+  <script src="script.js?v=5"></script>
 </body>
 </html>
