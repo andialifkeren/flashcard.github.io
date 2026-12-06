@@ -422,7 +422,7 @@ document.addEventListener("DOMContentLoaded", () => {
       feedback.classList.remove("hidden");
 
       const nextBtn = document.getElementById("nextQuizBtn");
-      nextBtn.textContent = quizIndex + 1 < quizQuestions.length ? "Soal Berikutnya →" : "Selesai & Ulangi ↺";
+      nextBtn.textContent = quizIndex + 1 < quizQuestions.length ? "Soal Berikutnya →" : "Selesai & Ulangi Bab Ini ↺";
       nextBtn.classList.remove("hidden");
 
       requestAnimationFrame(() => {
@@ -435,7 +435,7 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-   // 10. Klik Tombol Next di Kuis + Pasang Layar Tepat di Kotak Kuis
+    // 10. Klik Tombol Next di Kuis + Pasang Layar Tepat di Kotak Kuis
     if (e.target.closest("#nextQuizBtn")) {
       if (quizIndex + 1 < quizQuestions.length) {
         quizIndex++;
@@ -454,6 +454,8 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       });
     }
+  });
+
   // Filter Flashcard & Filter Kuis
   const statusFilter = document.getElementById("statusFilter");
   if (statusFilter) {
