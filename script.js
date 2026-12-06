@@ -16,7 +16,7 @@ document.addEventListener("DOMContentLoaded", () => {
   let quizIndex = 0;
   let quizScore = 0;
   let quizAnswered = false;
-  let currentAudio = null;
+  let availableVoices = [];
 
   const flashcardView = document.getElementById("flashcardView");
   const listView = document.getElementById("listView");
@@ -24,6 +24,17 @@ document.addEventListener("DOMContentLoaded", () => {
   const flashcard = document.getElementById("flashcard");
   const cardStage = document.getElementById("cardStage");
   const emptyState = document.getElementById("emptyState");
+
+  // Muat daftar suara sistem iOS sejak awal
+  function loadVoices() {
+    if ("speechSynthesis" in window) {
+      availableVoices = window.speechSynthesis.getVoices();
+    }
+  }
+  loadVoices();
+  if ("speechSynthesis" in window && window.speechSynthesis.onvoiceschanged !== undefined) {
+    window.speechSynthesis.onvoiceschanged = loadVoices;
+  }
 
   // Tema Gelap / Terang
   const savedTheme = localStorage.getItem("hsk4b_theme");
@@ -34,32 +45,32 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function speakMandarin(text) {
-    if (!text) return;
+    if (!text || !("speechSynthesis" in window)) return;
 
-    // Hentikan audio yang sedang berjalan
-    if (currentAudio) {
-      currentAudio.pause();
-      currentAudio = null;
+    // Wajib dipanggil secara sinkron langsung dari interaksi klik untuk Safari iOS
+    window.speechSynthesis.cancel();
+
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = "zh-CN";
+    utterance.rate = 0.85;
+    utterance.volume = 1.0;
+
+    if (availableVoices.length === 0) {
+      availableVoices = window.speechSynthesis.getVoices();
     }
-    if ("speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
+
+    // Prioritaskan suara Mandarin Tiongkok daratan (Tingting / zh-CN)
+    const zhVoice =
+      availableVoices.find((v) => v.lang === "zh-CN" || v.lang === "zh_CN") ||
+      availableVoices.find((v) => v.lang.toLowerCase().startsWith("zh"));
+
+    if (zhVoice) {
+      utterance.voice = zhVoice;
     }
 
-    // Utama: Audio MP3 TTS (Stabil untuk Safari iPhone XR)
-    const encodedText = encodeURIComponent(text);
-    const url = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodedText}&tl=zh-CN&client=tw-ob`;
-
-    currentAudio = new Audio(url);
-    currentAudio.playbackRate = 0.9;
-
-    currentAudio.play().catch(() => {
-      // Cadangan (Fallback) jika offline: Web Speech API
-      if (!("speechSynthesis" in window)) return;
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = "zh-CN";
-      utterance.rate = 0.85;
-      window.speechSynthesis.speak(utterance);
-    });
+    // Mencegah garbage collection Safari memutus suara di tengah jalan
+    window._activeUtterance = utterance;
+    window.speechSynthesis.speak(utterance);
   }
 
   function getChapterWords() {
