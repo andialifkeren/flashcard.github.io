@@ -7,6 +7,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   let currentChapter = "16";
   let currentFilter = "all";
+  let currentQuizFilter = "all";
   let currentIndex = 0;
   let isFlipped = false;
   let activeDeck = [];
@@ -24,6 +25,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const flashcard = document.getElementById("flashcard");
   const cardStage = document.getElementById("cardStage");
   const emptyState = document.getElementById("emptyState");
+  const quizContainer = document.getElementById("quizContainer");
+  const quizEmptyState = document.getElementById("quizEmptyState");
 
   // Muat daftar suara sistem iOS sejak awal
   function loadVoices() {
@@ -75,7 +78,6 @@ document.addEventListener("DOMContentLoaded", () => {
     return VOCAB_DATA.filter((item) => String(item.bab) === String(currentChapter));
   }
 
-  // Fungsi terpusat untuk menyimpan status hafal / belum hafal
   function updateWordLearnedState(wordId, isLearned) {
     if (isLearned) {
       if (!learnedIds.includes(wordId)) {
@@ -228,9 +230,22 @@ document.addEventListener("DOMContentLoaded", () => {
       .join("");
   }
 
-  // KUIS: Jumlah soal sesuai seluruh kosakata pada bab yang dipilih
+  // KUIS: Bisa pilih Semua Kata atau Hanya Belum Hafal
   function startQuiz() {
-    const pool = getChapterWords();
+    let pool = getChapterWords();
+    if (currentQuizFilter === "unlearned") {
+      pool = pool.filter((item) => !learnedIds.includes(item.id));
+    }
+
+    if (pool.length === 0) {
+      quizContainer.classList.add("hidden");
+      quizEmptyState.classList.remove("hidden");
+      return;
+    }
+
+    quizContainer.classList.remove("hidden");
+    quizEmptyState.classList.add("hidden");
+
     const shuffled = [...pool];
     for (let i = shuffled.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
@@ -355,10 +370,25 @@ document.addEventListener("DOMContentLoaded", () => {
       localStorage.setItem("hsk4b_learned_ids", JSON.stringify(learnedIds));
       buildDeck(false);
       renderList();
+      if (quizView.classList.contains("active")) startQuiz();
       return;
     }
 
-    // 8. Jawaban Kuis + Auto-Sync Status Hafalan + Auto-Scroll ke Tombol Next
+    // 8. Tombol Kontrol Kuis (Acak Ulang / Tampilkan Semua)
+    if (e.target.closest("#restartQuizBtn")) {
+      startQuiz();
+      return;
+    }
+
+    if (e.target.closest("#quizShowAllBtn")) {
+      currentQuizFilter = "all";
+      const qFilter = document.getElementById("quizFilter");
+      if (qFilter) qFilter.value = "all";
+      startQuiz();
+      return;
+    }
+
+    // 9. Jawaban Kuis + Auto-Sync Status Hafalan + Auto-Scroll ke Tombol Next
     const quizOpt = e.target.closest("[data-option-id]");
     if (quizOpt && !quizAnswered) {
       quizAnswered = true;
@@ -371,7 +401,6 @@ document.addEventListener("DOMContentLoaded", () => {
         else if (btn === quizOpt) btn.classList.add("wrong");
       });
 
-      // Sinkronkan status hafalan otomatis
       updateWordLearnedState(correctItem.id, isCorrect);
 
       if (isCorrect) {
@@ -393,10 +422,9 @@ document.addEventListener("DOMContentLoaded", () => {
       feedback.classList.remove("hidden");
 
       const nextBtn = document.getElementById("nextQuizBtn");
-      nextBtn.textContent = quizIndex + 1 < quizQuestions.length ? "Soal Berikutnya →" : "Selesai & Ulangi Bab Ini ↺";
+      nextBtn.textContent = quizIndex + 1 < quizQuestions.length ? "Soal Berikutnya →" : "Selesai & Ulangi ↺";
       nextBtn.classList.remove("hidden");
 
-      // Paksa browser menghitung ulang tinggi halaman lalu scroll ke bawah
       requestAnimationFrame(() => {
         window.scrollTo({
           top: document.documentElement.scrollHeight,
@@ -407,7 +435,7 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-    // 9. Klik Tombol Next di Kuis + Auto-Scroll ke Atas
+    // 10. Klik Tombol Next di Kuis + Auto-Scroll ke Atas
     if (e.target.closest("#nextQuizBtn")) {
       if (quizIndex + 1 < quizQuestions.length) {
         quizIndex++;
@@ -424,12 +452,20 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  // Filter & Search Input
+  // Filter Flashcard & Filter Kuis
   const statusFilter = document.getElementById("statusFilter");
   if (statusFilter) {
     statusFilter.addEventListener("change", (e) => {
       currentFilter = e.target.value;
       buildDeck(false);
+    });
+  }
+
+  const quizFilter = document.getElementById("quizFilter");
+  if (quizFilter) {
+    quizFilter.addEventListener("change", (e) => {
+      currentQuizFilter = e.target.value;
+      startQuiz();
     });
   }
 
