@@ -47,19 +47,17 @@ document.addEventListener("DOMContentLoaded", () => {
   function speakMandarin(text) {
     if (!text || !("speechSynthesis" in window)) return;
 
-    // Wajib dipanggil secara sinkron langsung dari interaksi klik untuk Safari iOS
     window.speechSynthesis.cancel();
 
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = "zh-CN";
-    utterance.rate = 1.0;
+    utterance.rate = 0.9;
     utterance.volume = 1.0;
 
     if (availableVoices.length === 0) {
       availableVoices = window.speechSynthesis.getVoices();
     }
 
-    // Prioritaskan suara Mandarin Tiongkok daratan (Tingting / zh-CN)
     const zhVoice =
       availableVoices.find((v) => v.lang === "zh-CN" || v.lang === "zh_CN") ||
       availableVoices.find((v) => v.lang.toLowerCase().startsWith("zh"));
@@ -68,7 +66,6 @@ document.addEventListener("DOMContentLoaded", () => {
       utterance.voice = zhVoice;
     }
 
-    // Mencegah garbage collection Safari memutus suara di tengah jalan
     window._activeUtterance = utterance;
     window.speechSynthesis.speak(utterance);
   }
@@ -76,6 +73,20 @@ document.addEventListener("DOMContentLoaded", () => {
   function getChapterWords() {
     if (currentChapter === "all") return [...VOCAB_DATA];
     return VOCAB_DATA.filter((item) => String(item.bab) === String(currentChapter));
+  }
+
+  // Fungsi terpusat untuk menyimpan status hafal / belum hafal
+  function updateWordLearnedState(wordId, isLearned) {
+    if (isLearned) {
+      if (!learnedIds.includes(wordId)) {
+        learnedIds.push(wordId);
+      }
+    } else {
+      learnedIds = learnedIds.filter((id) => id !== wordId);
+    }
+    localStorage.setItem("hsk4b_learned_ids", JSON.stringify(learnedIds));
+    updateProgress();
+    renderList();
   }
 
   function updateProgress() {
@@ -165,14 +176,7 @@ document.addEventListener("DOMContentLoaded", () => {
   function setCardStatus(learned) {
     if (activeDeck.length === 0) return;
     const card = activeDeck[currentIndex];
-    if (learned && !learnedIds.includes(card.id)) {
-      learnedIds.push(card.id);
-    } else if (!learned) {
-      learnedIds = learnedIds.filter((id) => id !== card.id);
-    }
-    localStorage.setItem("hsk4b_learned_ids", JSON.stringify(learnedIds));
-    updateProgress();
-    renderList();
+    updateWordLearnedState(card.id, learned);
 
     if (currentFilter !== "all") {
       buildDeck(false);
@@ -224,10 +228,16 @@ document.addEventListener("DOMContentLoaded", () => {
       .join("");
   }
 
+  // KUIS: Jumlah soal sesuai seluruh kosakata pada bab yang dipilih
   function startQuiz() {
     const pool = getChapterWords();
-    const shuffled = [...pool].sort(() => Math.random() - 0.5);
-    quizQuestions = shuffled.slice(0, Math.min(10, shuffled.length));
+    // Acak urutan seluruh kata di bab aktif
+    const shuffled = [...pool];
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+    quizQuestions = shuffled;
     quizIndex = 0;
     quizScore = 0;
     renderQuizQuestion();
@@ -237,7 +247,7 @@ document.addEventListener("DOMContentLoaded", () => {
     quizAnswered = false;
     const q = quizQuestions[quizIndex];
     document.getElementById("quizProgress").textContent = `Soal ${quizIndex + 1} / ${quizQuestions.length}`;
-    document.getElementById("quizScore").textContent = `Skor: ${quizScore}`;
+    document.getElementById("quizScore").textContent = `Benar: ${quizScore} / ${quizQuestions.length}`;
     document.getElementById("quizHanzi").textContent = q.hanzi;
 
     const feedback = document.getElementById("quizFeedback");
@@ -290,6 +300,7 @@ document.addEventListener("DOMContentLoaded", () => {
       listView.classList.toggle("active", mode === "list");
       quizView.classList.toggle("active", mode === "quiz");
       if (mode === "quiz") startQuiz();
+      if (mode === "flashcard") buildDeck(false);
       return;
     }
 
@@ -313,14 +324,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const toggleListBtn = e.target.closest("[data-toggle-id]");
     if (toggleListBtn) {
       const id = toggleListBtn.dataset.toggleId;
-      if (learnedIds.includes(id)) {
-        learnedIds = learnedIds.filter((item) => item !== id);
-      } else {
-        learnedIds.push(id);
-      }
-      localStorage.setItem("hsk4b_learned_ids", JSON.stringify(learnedIds));
-      updateProgress();
-      renderList();
+      const willBeLearned = !learnedIds.includes(id);
+      updateWordLearnedState(id, willBeLearned);
       renderCard();
       return;
     }
@@ -354,25 +359,34 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-    // 8. Jawaban Kuis
+    // 8. Jawaban Kuis + Auto-Sync Status Hafalan
     const quizOpt = e.target.closest("[data-option-id]");
     if (quizOpt && !quizAnswered) {
       quizAnswered = true;
       const correctItem = quizQuestions[quizIndex];
       const selectedId = quizOpt.dataset.optionId;
+      const isCorrect = selectedId === correctItem.id;
 
       document.querySelectorAll(".quiz-option-btn").forEach((btn) => {
         if (btn.dataset.optionId === correctItem.id) btn.classList.add("correct");
         else if (btn === quizOpt) btn.classList.add("wrong");
       });
 
-      if (selectedId === correctItem.id) {
-        quizScore += 10;
-        document.getElementById("quizScore").textContent = `Skor: ${quizScore}`;
+      // Sinkronkan status hafalan otomatis
+      updateWordLearnedState(correctItem.id, isCorrect);
+
+      if (isCorrect) {
+        quizScore += 1;
       }
+      document.getElementById("quizScore").textContent = `Benar: ${quizScore} / ${quizQuestions.length}`;
+
+      const statusBadge = isCorrect
+        ? `<div style="color: var(--success); font-weight: 700; margin-bottom: 6px;">✅ Benar! Masuk daftar Sudah Hafal</div>`
+        : `<div style="color: var(--danger); font-weight: 700; margin-bottom: 6px;">❌ Salah! Kembali ke daftar Belum Hafal</div>`;
 
       const feedback = document.getElementById("quizFeedback");
       feedback.innerHTML = `
+        ${statusBadge}
         <strong>${correctItem.hanzi} (${correctItem.pinyin})</strong>: ${correctItem.arti}<br>
         <em>${correctItem.contohZh}</em><br>
         <small style="color: var(--primary);">${correctItem.contohPinyin || ""}</small>
@@ -380,7 +394,7 @@ document.addEventListener("DOMContentLoaded", () => {
       feedback.classList.remove("hidden");
 
       const nextBtn = document.getElementById("nextQuizBtn");
-      nextBtn.textContent = quizIndex + 1 < quizQuestions.length ? "Soal Berikutnya →" : "Ulangi Kuis ↺";
+      nextBtn.textContent = quizIndex + 1 < quizQuestions.length ? "Soal Berikutnya →" : "Selesai & Ulangi Bab Ini ↺";
       nextBtn.classList.remove("hidden");
       return;
     }
