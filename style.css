@@ -551,3 +551,59 @@ body {
   font-size: 0.85rem;
   margin: 2px 0;
 }
+
+/* Tambahan Gaya untuk Mode Susun Kalimat */
+.scramble-answer-box {
+  min-height: 68px;
+  padding: 12px;
+  margin-bottom: 14px;
+  border-radius: 12px;
+  border: 2px dashed var(--border-color);
+  background: var(--bg-body);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+}
+
+.scramble-placeholder {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.scramble-bank {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  padding: 6px 0;
+}
+
+.scramble-chip {
+  padding: 10px 14px;
+  font-size: 1.2rem;
+  font-weight: 600;
+  border-radius: 10px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-card);
+  color: var(--text-main);
+  cursor: pointer;
+  transition: transform 0.1s ease, opacity 0.15s ease, background 0.15s ease;
+}
+
+.scramble-chip:active {
+  transform: scale(0.96);
+}
+
+.scramble-chip.used {
+  opacity: 0.25;
+  pointer-events: none;
+}
+
+.scramble-chip.selected {
+  background: var(--primary);
+  color: #ffffff;
+  border-color: var(--primary);
+}
