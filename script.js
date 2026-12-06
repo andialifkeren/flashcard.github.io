@@ -98,18 +98,12 @@ document.addEventListener("DOMContentLoaded", () => {
     const percent = total === 0 ? 0 : Math.round((learnedCount / total) * 100);
 
     const labelTitle = currentChapter === "all" ? "Semua Bab" : `Bab ${currentChapter}`;
-    const progressLabel = document.getElementById("progressLabel");
-    const progressPercent = document.getElementById("progressPercent");
-    const progressBarFill = document.getElementById("progressBarFill");
-
-    if (progressLabel) progressLabel.textContent = `Progres ${labelTitle}: ${learnedCount} / ${total} Hafal`;
-    if (progressPercent) progressPercent.textContent = `${percent}%`;
-    if (progressBarFill) progressBarFill.style.width = `${percent}%`;
+    document.getElementById("progressLabel").textContent = `Progres ${labelTitle}: ${learnedCount} / ${total} Hafal`;
+    document.getElementById("progressPercent").textContent = `${percent}%`;
+    document.getElementById("progressBarFill").style.width = `${percent}%`;
   }
 
   function renderCard() {
-    if (!cardStage || !emptyState) return;
-
     if (activeDeck.length === 0) {
       cardStage.classList.add("hidden");
       emptyState.classList.remove("hidden");
@@ -122,7 +116,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const card = activeDeck[currentIndex];
     const isLearned = learnedIds.includes(card.id);
 
-    if (flashcard) flashcard.classList.toggle("flipped", isFlipped);
+    flashcard.classList.toggle("flipped", isFlipped);
     document.getElementById("cardCounter").textContent =
       `${currentIndex + 1} / ${activeDeck.length} ${isLearned ? "• ✅ Sudah Hafal" : ""}`;
 
@@ -134,8 +128,7 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("cardPinyin").textContent = card.pinyin;
     document.getElementById("cardMeaning").textContent = card.arti;
     document.getElementById("cardExampleZh").textContent = card.contohZh;
-    const exPinyinEl = document.getElementById("cardExamplePinyin");
-    if (exPinyinEl) exPinyinEl.textContent = card.contohPinyin || "";
+    document.getElementById("cardExamplePinyin").textContent = card.contohPinyin || "";
     document.getElementById("cardExampleId").textContent = card.contohId;
   }
 
@@ -163,7 +156,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function flipCard() {
-    if (activeDeck.length === 0 || !flashcard) return;
+    if (activeDeck.length === 0) return;
     isFlipped = !isFlipped;
     flashcard.classList.toggle("flipped", isFlipped);
   }
@@ -196,8 +189,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function renderList() {
     const container = document.getElementById("vocabListContainer");
-    if (!container) return;
-
     const searchInput = document.getElementById("searchInput");
     const keyword = searchInput ? searchInput.value.trim().toLowerCase() : "";
 
@@ -239,6 +230,7 @@ document.addEventListener("DOMContentLoaded", () => {
       .join("");
   }
 
+  // KUIS: Bisa pilih Semua Kata atau Hanya Belum Hafal
   function startQuiz() {
     let pool = getChapterWords();
     if (currentQuizFilter === "unlearned") {
@@ -246,13 +238,13 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     if (pool.length === 0) {
-      if (quizContainer) quizContainer.classList.add("hidden");
-      if (quizEmptyState) quizEmptyState.classList.remove("hidden");
+      quizContainer.classList.add("hidden");
+      quizEmptyState.classList.remove("hidden");
       return;
     }
 
-    if (quizContainer) quizContainer.classList.remove("hidden");
-    if (quizEmptyState) quizEmptyState.classList.add("hidden");
+    quizContainer.classList.remove("hidden");
+    quizEmptyState.classList.add("hidden");
 
     const shuffled = [...pool];
     for (let i = shuffled.length - 1; i > 0; i--) {
@@ -274,8 +266,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const feedback = document.getElementById("quizFeedback");
     const nextBtn = document.getElementById("nextQuizBtn");
-    if (feedback) feedback.classList.add("hidden");
-    if (nextBtn) nextBtn.classList.add("hidden");
+    feedback.classList.add("hidden");
+    nextBtn.classList.add("hidden");
 
     const distractors = VOCAB_DATA.filter((item) => item.id !== q.id)
       .sort(() => Math.random() - 0.5)
@@ -284,15 +276,14 @@ document.addEventListener("DOMContentLoaded", () => {
     const options = [q, ...distractors].sort(() => Math.random() - 0.5);
     const optionsContainer = document.getElementById("quizOptions");
 
-    if (optionsContainer) {
-      optionsContainer.innerHTML = options
-        .map((opt) => `<button class="quiz-option-btn" data-option-id="${opt.id}">${opt.arti}</button>`)
-        .join("");
-    }
+    optionsContainer.innerHTML = options
+      .map((opt) => `<button class="quiz-option-btn" data-option-id="${opt.id}">${opt.arti}</button>`)
+      .join("");
   }
 
   // Event Delegation Global
   document.addEventListener("click", (e) => {
+    // 1. Ganti Tema
     if (e.target.closest("#themeToggle")) {
       document.body.classList.toggle("dark");
       const isDark = document.body.classList.contains("dark");
@@ -301,6 +292,7 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
+    // 2. Pilih Bab
     const chapterBtn = e.target.closest(".chapter-btn");
     if (chapterBtn) {
       document.querySelectorAll(".chapter-btn").forEach((b) => b.classList.remove("active"));
@@ -308,23 +300,25 @@ document.addEventListener("DOMContentLoaded", () => {
       currentChapter = chapterBtn.dataset.chapter;
       buildDeck(false);
       renderList();
-      if (quizView && quizView.classList.contains("active")) startQuiz();
+      if (quizView.classList.contains("active")) startQuiz();
       return;
     }
 
+    // 3. Pilih Mode (Flashcard / Daftar / Kuis)
     const modeBtn = e.target.closest(".mode-btn");
     if (modeBtn) {
       document.querySelectorAll(".mode-btn").forEach((b) => b.classList.remove("active"));
       modeBtn.classList.add("active");
       const mode = modeBtn.dataset.mode;
-      if (flashcardView) flashcardView.classList.toggle("active", mode === "flashcard");
-      if (listView) listView.classList.toggle("active", mode === "list");
-      if (quizView) quizView.classList.toggle("active", mode === "quiz");
+      flashcardView.classList.toggle("active", mode === "flashcard");
+      listView.classList.toggle("active", mode === "list");
+      quizView.classList.toggle("active", mode === "quiz");
       if (mode === "quiz") startQuiz();
       if (mode === "flashcard") buildDeck(false);
       return;
     }
 
+    // 4. Tombol Audio di Kartu & Kuis
     if (e.target.closest("#frontAudioBtn") || e.target.closest("#backAudioBtn")) {
       e.stopPropagation();
       if (activeDeck[currentIndex]) speakMandarin(activeDeck[currentIndex].hanzi);
@@ -335,6 +329,7 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
+    // 5. Audio & Tandai di Daftar Kata
     const speakBtn = e.target.closest("[data-speak]");
     if (speakBtn) {
       speakMandarin(speakBtn.dataset.speak);
@@ -349,11 +344,13 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
+    // 6. Klik Area Flashcard untuk Membalik
     if (e.target.closest("#flashcardWrapper") || e.target.closest("#flipBtn")) {
       flipCard();
       return;
     }
 
+    // 7. Navigasi & Status Kartu
     if (e.target.closest("#nextBtn")) { nextCard(); return; }
     if (e.target.closest("#prevBtn")) { prevCard(); return; }
     if (e.target.closest("#markLearnedBtn")) { setCardStatus(true); return; }
@@ -362,8 +359,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (e.target.closest("#showAllBtn")) {
       currentFilter = "all";
-      const sFilter = document.getElementById("statusFilter");
-      if (sFilter) sFilter.value = "all";
+      document.getElementById("statusFilter").value = "all";
       buildDeck(false);
       return;
     }
@@ -374,10 +370,11 @@ document.addEventListener("DOMContentLoaded", () => {
       localStorage.setItem("hsk4b_learned_ids", JSON.stringify(learnedIds));
       buildDeck(false);
       renderList();
-      if (quizView && quizView.classList.contains("active")) startQuiz();
+      if (quizView.classList.contains("active")) startQuiz();
       return;
     }
 
+    // 8. Tombol Kontrol Kuis (Acak Ulang / Tampilkan Semua)
     if (e.target.closest("#restartQuizBtn")) {
       startQuiz();
       return;
@@ -391,6 +388,7 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
+    // 9. Jawaban Kuis + Auto-Sync Status Hafalan + Auto-Scroll ke Tombol Next
     const quizOpt = e.target.closest("[data-option-id]");
     if (quizOpt && !quizAnswered) {
       quizAnswered = true;
@@ -415,21 +413,17 @@ document.addEventListener("DOMContentLoaded", () => {
         : `<div style="color: var(--danger); font-weight: 700; margin-bottom: 6px;">❌ Salah! Kembali ke daftar Belum Hafal</div>`;
 
       const feedback = document.getElementById("quizFeedback");
-      if (feedback) {
-        feedback.innerHTML = `
-          ${statusBadge}
-          <strong>${correctItem.hanzi} (${correctItem.pinyin})</strong>: ${correctItem.arti}<br>
-          <em>${correctItem.contohZh}</em><br>
-          <small style="color: var(--primary);">${correctItem.contohPinyin || ""}</small>
-        `;
-        feedback.classList.remove("hidden");
-      }
+      feedback.innerHTML = `
+        ${statusBadge}
+        <strong>${correctItem.hanzi} (${correctItem.pinyin})</strong>: ${correctItem.arti}<br>
+        <em>${correctItem.contohZh}</em><br>
+        <small style="color: var(--primary);">${correctItem.contohPinyin || ""}</small>
+      `;
+      feedback.classList.remove("hidden");
 
       const nextBtn = document.getElementById("nextQuizBtn");
-      if (nextBtn) {
-        nextBtn.textContent = quizIndex + 1 < quizQuestions.length ? "Soal Berikutnya →" : "Selesai & Ulangi Bab Ini ↺";
-        nextBtn.classList.remove("hidden");
-      }
+      nextBtn.textContent = quizIndex + 1 < quizQuestions.length ? "Soal Berikutnya →" : "Selesai & Ulangi ↺";
+      nextBtn.classList.remove("hidden");
 
       requestAnimationFrame(() => {
         window.scrollTo({
@@ -441,6 +435,7 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
+    // 10. Klik Tombol Next di Kuis + Auto-Scroll ke Atas
     if (e.target.closest("#nextQuizBtn")) {
       if (quizIndex + 1 < quizQuestions.length) {
         quizIndex++;
@@ -449,18 +444,15 @@ document.addEventListener("DOMContentLoaded", () => {
         startQuiz();
       }
       requestAnimationFrame(() => {
-        const quizBox = document.getElementById("quizContainer");
-        if (quizBox) {
-          const yOffset = quizBox.getBoundingClientRect().top + window.scrollY - 12;
-          window.scrollTo({
-            top: yOffset,
-            behavior: "smooth"
-          });
-        }
+        window.scrollTo({
+          top: 0,
+          behavior: "smooth"
+        });
       });
     }
   });
 
+  // Filter Flashcard & Filter Kuis
   const statusFilter = document.getElementById("statusFilter");
   if (statusFilter) {
     statusFilter.addEventListener("change", (e) => {
@@ -482,8 +474,9 @@ document.addEventListener("DOMContentLoaded", () => {
     searchInput.addEventListener("input", renderList);
   }
 
+  // Shortcut Keyboard
   document.addEventListener("keydown", (e) => {
-    if (!flashcardView || !flashcardView.classList.contains("active")) return;
+    if (!flashcardView.classList.contains("active")) return;
     if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
 
     if (e.code === "Space") {
