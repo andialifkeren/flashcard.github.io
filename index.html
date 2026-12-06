@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="HSK 4B" />
+  <title>HSK 4B Flashcards andialif.ff</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-container">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="header-top">
+        <div>
+          <h1>赢帝华 andialifkeren</h1>
+          <p class="subtitle">Bab 16 – Bab 20 (154 Kosakata)</p>
+        </div>
+        <button id="themeToggle" class="icon-btn" title="Ganti Tema" aria-label="Ganti Tema">
+          🌙
+        </button>
+      </div>
+
+      <!-- Progress Bar -->
+      <div class="progress-section">
+        <div class="progress-info">
+          <span id="progressLabel">Progres Bab 16: 0 / 31 Hafal</span>
+          <span id="progressPercent">0%</span>
+        </div>
+        <div class="progress-bar-bg">
+          <div id="progressBarFill" class="progress-bar-fill"></div>
+        </div>
+      </div>
+
+      <!-- Chapter Tabs -->
+      <nav class="chapter-tabs" id="chapterTabs">
+        <button class="chapter-btn active" data-chapter="16">Bab 16 (31)</button>
+        <button class="chapter-btn" data-chapter="17">Bab 17 (29)</button>
+        <button class="chapter-btn" data-chapter="18">Bab 18 (32)</button>
+        <button class="chapter-btn" data-chapter="19">Bab 19 (32)</button>
+        <button class="chapter-btn" data-chapter="20">Bab 20 (30)</button>
+        <button class="chapter-btn" data-chapter="all">Semua (154)</button>
+      </nav>
+
+      <!-- Mode Tabs -->
+      <div class="mode-tabs">
+        <button class="mode-btn active" data-mode="flashcard">🃏 Flashcard</button>
+        <button class="mode-btn" data-mode="list">📋 Daftar Kata</button>
+        <button class="mode-btn" data-mode="quiz">🎯 Kuis Cepat</button>
+      </div>
+    </header>
+
+    <!-- VIEW 1: FLASHCARD -->
+    <main id="flashcardView" class="view-section active">
+      <div class="toolbar">
+        <select id="statusFilter" class="select-input">
+          <option value="all">Semua Kartu</option>
+          <option value="unlearned">Belum Hafal</option>
+          <option value="learned">Sudah Hafal</option>
+        </select>
+        <div class="toolbar-actions">
+          <button id="shuffleBtn" class="secondary-btn">🔀 Acak</button>
+          <button id="resetProgressBtn" class="secondary-btn danger-text">↺ Reset Bab</button>
+        </div>
+      </div>
+
+      <div id="emptyState" class="empty-state hidden">
+        <p>Tidak ada kartu pada filter ini.</p>
+        <button id="showAllBtn" class="primary-btn">Tampilkan Semua Kartu</button>
+      </div>
+
+      <div id="cardStage" class="card-stage">
+        <div class="card-counter" id="cardCounter">1 / 31</div>
+
+        <div class="flashcard-wrapper" id="flashcardWrapper">
+          <div class="flashcard" id="flashcard">
+            <!-- Front -->
+            <div class="card-face card-front">
+              <span class="badge-bab" id="cardBabBadge">Bab 16</span>
+              <button class="audio-btn" id="frontAudioBtn" title="Dengarkan Pelafalan">🔊</button>
+              <div class="hanzi-display" id="cardHanzi">博士</div>
+              <span class="flip-instruction">Klik kartu atau tekan Spasi untuk balik</span>
+            </div>
+
+            <!-- Back -->
+            <div class="card-face card-back">
+              <span class="badge-bab" id="cardBabBadgeBack">Bab 16</span>
+              <button class="audio-btn" id="backAudioBtn" title="Dengarkan Pelafalan">🔊</button>
+              <div class="back-hanzi" id="backHanzi">博士</div>
+              <div class="pinyin-display" id="cardPinyin">bóshì</div>
+              <div class="meaning-display" id="cardMeaning">doktor (gelar akademik S3)</div>
+              <div class="example-box">
+                <div class="example-zh" id="cardExampleZh">他是一位经济学博士。</div>
+                <div class="example-pinyin" id="cardExamplePinyin">Tā shì yī wèi jīngjìxué bóshì.</div>
+                <div class="example-id" id="cardExampleId">Dia adalah seorang doktor bidang ekonomi.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card Controls -->
+        <div class="nav-controls">
+          <button id="prevBtn" class="nav-btn">← Sebelumnya</button>
+          <button id="flipBtn" class="secondary-btn">Balik Kartu</button>
+          <button id="nextBtn" class="nav-btn">Selanjutnya →</button>
+        </div>
+
+        <div class="status-controls">
+          <button id="markUnlearnedBtn" class="status-btn unlearned">❌ Belum Hafal (U)</button>
+          <button id="markLearnedBtn" class="status-btn learned">✅ Sudah Hafal (K)</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- VIEW 2: DAFTAR KATA -->
+    <section id="listView" class="view-section">
+      <div class="search-bar">
+        <input
+          type="text"
+          id="searchInput"
+          class="search-input"
+          placeholder="Cari Hanzi, Pinyin, atau arti..."
+        />
+      </div>
+      <div id="vocabListContainer" class="vocab-list"></div>
+    </section>
+
+    <!-- VIEW 3: KUIS CEPAT -->
+    <section id="quizView" class="view-section">
+      <div class="quiz-card" id="quizContainer">
+        <div class="quiz-header">
+          <span id="quizProgress">Soal 1 / 10</span>
+          <span id="quizScore">Skor: 0</span>
+        </div>
+
+        <div class="quiz-question-box">
+          <div class="quiz-hanzi" id="quizHanzi">博士</div>
+          <button id="quizAudioBtn" class="secondary-btn" title="Dengarkan Pelafalan">🔊 Dengarkan</button>
+        </div>
+
+        <div class="quiz-options" id="quizOptions"></div>
+        <div class="quiz-feedback hidden" id="quizFeedback"></div>
+        <button id="nextQuizBtn" class="primary-btn hidden">Soal Berikutnya →</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- PENTING: Urutan pemanggilan script harus data.js dulu baru script.js -->
+  <script src="data.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>

@@ -1,0 +1,402 @@
+document.addEventListener("DOMContentLoaded", () => {
+  // Cek apakah data.js berhasil dimuat
+  if (typeof VOCAB_DATA === "undefined" || !Array.isArray(VOCAB_DATA)) {
+    alert("File data.js belum terbaca! Pastikan nama file persis 'data.js' dan berada satu folder dengan index.html.");
+    return;
+  }
+
+  let currentChapter = "16";
+  let currentFilter = "all";
+  let currentIndex = 0;
+  let isFlipped = false;
+  let activeDeck = [];
+  let learnedIds = JSON.parse(localStorage.getItem("hsk4b_learned_ids") || "[]");
+
+  let quizQuestions = [];
+  let quizIndex = 0;
+  let quizScore = 0;
+  let quizAnswered = false;
+
+  const flashcardView = document.getElementById("flashcardView");
+  const listView = document.getElementById("listView");
+  const quizView = document.getElementById("quizView");
+  const flashcard = document.getElementById("flashcard");
+  const cardStage = document.getElementById("cardStage");
+  const emptyState = document.getElementById("emptyState");
+
+  // Tema Gelap / Terang
+  const savedTheme = localStorage.getItem("hsk4b_theme");
+  const themeToggleBtn = document.getElementById("themeToggle");
+  if (savedTheme === "dark") {
+    document.body.classList.add("dark");
+    if (themeToggleBtn) themeToggleBtn.textContent = "☀️";
+  }
+
+  function speakMandarin(text) {
+    if (!("speechSynthesis" in window)) return;
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = "zh-CN";
+    utterance.rate = 0.85;
+    window.speechSynthesis.speak(utterance);
+  }
+
+  function getChapterWords() {
+    if (currentChapter === "all") return [...VOCAB_DATA];
+    return VOCAB_DATA.filter((item) => String(item.bab) === String(currentChapter));
+  }
+
+  function updateProgress() {
+    const chapterWords = getChapterWords();
+    const total = chapterWords.length;
+    const learnedCount = chapterWords.filter((w) => learnedIds.includes(w.id)).length;
+    const percent = total === 0 ? 0 : Math.round((learnedCount / total) * 100);
+
+    const labelTitle = currentChapter === "all" ? "Semua Bab" : `Bab ${currentChapter}`;
+    document.getElementById("progressLabel").textContent = `Progres ${labelTitle}: ${learnedCount} / ${total} Hafal`;
+    document.getElementById("progressPercent").textContent = `${percent}%`;
+    document.getElementById("progressBarFill").style.width = `${percent}%`;
+  }
+
+  function renderCard() {
+    if (activeDeck.length === 0) {
+      cardStage.classList.add("hidden");
+      emptyState.classList.remove("hidden");
+      return;
+    }
+
+    cardStage.classList.remove("hidden");
+    emptyState.classList.add("hidden");
+
+    const card = activeDeck[currentIndex];
+    const isLearned = learnedIds.includes(card.id);
+
+    flashcard.classList.toggle("flipped", isFlipped);
+    document.getElementById("cardCounter").textContent =
+      `${currentIndex + 1} / ${activeDeck.length} ${isLearned ? "• ✅ Sudah Hafal" : ""}`;
+
+    document.getElementById("cardBabBadge").textContent = `Bab ${card.bab}`;
+    document.getElementById("cardBabBadgeBack").textContent = `Bab ${card.bab}`;
+    document.getElementById("cardHanzi").textContent = card.hanzi;
+
+    document.getElementById("backHanzi").textContent = card.hanzi;
+    document.getElementById("cardPinyin").textContent = card.pinyin;
+    document.getElementById("cardMeaning").textContent = card.arti;
+    document.getElementById("cardExampleZh").textContent = card.contohZh;
+    document.getElementById("cardExamplePinyin").textContent = card.contohPinyin || "";
+    document.getElementById("cardExampleId").textContent = card.contohId;
+  }
+
+  function buildDeck(shuffle = false) {
+    const chapterWords = getChapterWords();
+    if (currentFilter === "learned") {
+      activeDeck = chapterWords.filter((item) => learnedIds.includes(item.id));
+    } else if (currentFilter === "unlearned") {
+      activeDeck = chapterWords.filter((item) => !learnedIds.includes(item.id));
+    } else {
+      activeDeck = [...chapterWords];
+    }
+
+    if (shuffle) {
+      for (let i = activeDeck.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [activeDeck[i], activeDeck[j]] = [activeDeck[j], activeDeck[i]];
+      }
+    }
+
+    currentIndex = 0;
+    isFlipped = false;
+    updateProgress();
+    renderCard();
+  }
+
+  function flipCard() {
+    if (activeDeck.length === 0) return;
+    isFlipped = !isFlipped;
+    flashcard.classList.toggle("flipped", isFlipped);
+  }
+
+  function nextCard() {
+    if (activeDeck.length === 0) return;
+    isFlipped = false;
+    currentIndex = (currentIndex + 1) % activeDeck.length;
+    renderCard();
+  }
+
+  function prevCard() {
+    if (activeDeck.length === 0) return;
+    isFlipped = false;
+    currentIndex = (currentIndex - 1 + activeDeck.length) % activeDeck.length;
+    renderCard();
+  }
+
+  function setCardStatus(learned) {
+    if (activeDeck.length === 0) return;
+    const card = activeDeck[currentIndex];
+    if (learned && !learnedIds.includes(card.id)) {
+      learnedIds.push(card.id);
+    } else if (!learned) {
+      learnedIds = learnedIds.filter((id) => id !== card.id);
+    }
+    localStorage.setItem("hsk4b_learned_ids", JSON.stringify(learnedIds));
+    updateProgress();
+    renderList();
+
+    if (currentFilter !== "all") {
+      buildDeck(false);
+    } else {
+      nextCard();
+    }
+  }
+
+  function renderList() {
+    const container = document.getElementById("vocabListContainer");
+    const searchInput = document.getElementById("searchInput");
+    const keyword = searchInput ? searchInput.value.trim().toLowerCase() : "";
+
+    const words = getChapterWords().filter((item) => {
+      if (!keyword) return true;
+      return (
+        item.hanzi.includes(keyword) ||
+        item.pinyin.toLowerCase().includes(keyword) ||
+        item.arti.toLowerCase().includes(keyword)
+      );
+    });
+
+    container.innerHTML = words
+      .map((item) => {
+        const isLearned = learnedIds.includes(item.id);
+        return `
+          <div class="vocab-item">
+            <div class="vocab-main">
+              <h3>
+                <span>${item.hanzi}</span>
+                <span class="vocab-pinyin">${item.pinyin}</span>
+              </h3>
+              <div class="vocab-meaning">${item.arti}</div>
+              <div class="vocab-example">
+                <div>${item.contohZh}</div>
+                <div class="vocab-example-pinyin">${item.contohPinyin || ""}</div>
+                <div>${item.contohId}</div>
+              </div>
+            </div>
+            <div class="vocab-actions">
+              <button class="icon-btn" data-speak="${item.hanzi}" title="Dengarkan">🔊</button>
+              <button class="secondary-btn" data-toggle-id="${item.id}">
+                ${isLearned ? "✅ Hafal" : "⬜ Tandai"}
+              </button>
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+  }
+
+  function startQuiz() {
+    const pool = getChapterWords();
+    const shuffled = [...pool].sort(() => Math.random() - 0.5);
+    quizQuestions = shuffled.slice(0, Math.min(10, shuffled.length));
+    quizIndex = 0;
+    quizScore = 0;
+    renderQuizQuestion();
+  }
+
+  function renderQuizQuestion() {
+    quizAnswered = false;
+    const q = quizQuestions[quizIndex];
+    document.getElementById("quizProgress").textContent = `Soal ${quizIndex + 1} / ${quizQuestions.length}`;
+    document.getElementById("quizScore").textContent = `Skor: ${quizScore}`;
+    document.getElementById("quizHanzi").textContent = q.hanzi;
+
+    const feedback = document.getElementById("quizFeedback");
+    const nextBtn = document.getElementById("nextQuizBtn");
+    feedback.classList.add("hidden");
+    nextBtn.classList.add("hidden");
+
+    const distractors = VOCAB_DATA.filter((item) => item.id !== q.id)
+      .sort(() => Math.random() - 0.5)
+      .slice(0, 3);
+
+    const options = [q, ...distractors].sort(() => Math.random() - 0.5);
+    const optionsContainer = document.getElementById("quizOptions");
+
+    optionsContainer.innerHTML = options
+      .map((opt) => `<button class="quiz-option-btn" data-option-id="${opt.id}">${opt.arti}</button>`)
+      .join("");
+  }
+
+  // Event Delegation Global
+  document.addEventListener("click", (e) => {
+    // 1. Ganti Tema
+    if (e.target.closest("#themeToggle")) {
+      document.body.classList.toggle("dark");
+      const isDark = document.body.classList.contains("dark");
+      localStorage.setItem("hsk4b_theme", isDark ? "dark" : "light");
+      e.target.closest("#themeToggle").textContent = isDark ? "☀️" : "🌙";
+      return;
+    }
+
+    // 2. Pilih Bab
+    const chapterBtn = e.target.closest(".chapter-btn");
+    if (chapterBtn) {
+      document.querySelectorAll(".chapter-btn").forEach((b) => b.classList.remove("active"));
+      chapterBtn.classList.add("active");
+      currentChapter = chapterBtn.dataset.chapter;
+      buildDeck(false);
+      renderList();
+      if (quizView.classList.contains("active")) startQuiz();
+      return;
+    }
+
+    // 3. Pilih Mode (Flashcard / Daftar / Kuis)
+    const modeBtn = e.target.closest(".mode-btn");
+    if (modeBtn) {
+      document.querySelectorAll(".mode-btn").forEach((b) => b.classList.remove("active"));
+      modeBtn.classList.add("active");
+      const mode = modeBtn.dataset.mode;
+      flashcardView.classList.toggle("active", mode === "flashcard");
+      listView.classList.toggle("active", mode === "list");
+      quizView.classList.toggle("active", mode === "quiz");
+      if (mode === "quiz") startQuiz();
+      return;
+    }
+
+    // 4. Tombol Audio di Kartu & Kuis
+    if (e.target.closest("#frontAudioBtn") || e.target.closest("#backAudioBtn")) {
+      e.stopPropagation();
+      if (activeDeck[currentIndex]) speakMandarin(activeDeck[currentIndex].hanzi);
+      return;
+    }
+    if (e.target.closest("#quizAudioBtn")) {
+      if (quizQuestions[quizIndex]) speakMandarin(quizQuestions[quizIndex].hanzi);
+      return;
+    }
+
+    // 5. Audio & Tandai di Daftar Kata
+    const speakBtn = e.target.closest("[data-speak]");
+    if (speakBtn) {
+      speakMandarin(speakBtn.dataset.speak);
+      return;
+    }
+    const toggleListBtn = e.target.closest("[data-toggle-id]");
+    if (toggleListBtn) {
+      const id = toggleListBtn.dataset.toggleId;
+      if (learnedIds.includes(id)) {
+        learnedIds = learnedIds.filter((item) => item !== id);
+      } else {
+        learnedIds.push(id);
+      }
+      localStorage.setItem("hsk4b_learned_ids", JSON.stringify(learnedIds));
+      updateProgress();
+      renderList();
+      renderCard();
+      return;
+    }
+
+    // 6. Klik Area Flashcard untuk Membalik
+    if (e.target.closest("#flashcardWrapper") || e.target.closest("#flipBtn")) {
+      flipCard();
+      return;
+    }
+
+    // 7. Navigasi & Status Kartu
+    if (e.target.closest("#nextBtn")) { nextCard(); return; }
+    if (e.target.closest("#prevBtn")) { prevCard(); return; }
+    if (e.target.closest("#markLearnedBtn")) { setCardStatus(true); return; }
+    if (e.target.closest("#markUnlearnedBtn")) { setCardStatus(false); return; }
+    if (e.target.closest("#shuffleBtn")) { buildDeck(true); return; }
+
+    if (e.target.closest("#showAllBtn")) {
+      currentFilter = "all";
+      document.getElementById("statusFilter").value = "all";
+      buildDeck(false);
+      return;
+    }
+
+    if (e.target.closest("#resetProgressBtn")) {
+      const chapterIds = getChapterWords().map((w) => w.id);
+      learnedIds = learnedIds.filter((id) => !chapterIds.includes(id));
+      localStorage.setItem("hsk4b_learned_ids", JSON.stringify(learnedIds));
+      buildDeck(false);
+      renderList();
+      return;
+    }
+
+    // 8. Jawaban Kuis
+    const quizOpt = e.target.closest("[data-option-id]");
+    if (quizOpt && !quizAnswered) {
+      quizAnswered = true;
+      const correctItem = quizQuestions[quizIndex];
+      const selectedId = quizOpt.dataset.optionId;
+
+      document.querySelectorAll(".quiz-option-btn").forEach((btn) => {
+        if (btn.dataset.optionId === correctItem.id) btn.classList.add("correct");
+        else if (btn === quizOpt) btn.classList.add("wrong");
+      });
+
+      if (selectedId === correctItem.id) {
+        quizScore += 10;
+        document.getElementById("quizScore").textContent = `Skor: ${quizScore}`;
+      }
+
+      const feedback = document.getElementById("quizFeedback");
+      feedback.innerHTML = `
+        <strong>${correctItem.hanzi} (${correctItem.pinyin})</strong>: ${correctItem.arti}<br>
+        <em>${correctItem.contohZh}</em><br>
+        <small style="color: var(--primary);">${correctItem.contohPinyin || ""}</small>
+      `;
+      feedback.classList.remove("hidden");
+
+      const nextBtn = document.getElementById("nextQuizBtn");
+      nextBtn.textContent = quizIndex + 1 < quizQuestions.length ? "Soal Berikutnya →" : "Ulangi Kuis ↺";
+      nextBtn.classList.remove("hidden");
+      return;
+    }
+
+    if (e.target.closest("#nextQuizBtn")) {
+      if (quizIndex + 1 < quizQuestions.length) {
+        quizIndex++;
+        renderQuizQuestion();
+      } else {
+        startQuiz();
+      }
+    }
+  });
+
+  // Filter & Search Input
+  const statusFilter = document.getElementById("statusFilter");
+  if (statusFilter) {
+    statusFilter.addEventListener("change", (e) => {
+      currentFilter = e.target.value;
+      buildDeck(false);
+    });
+  }
+
+  const searchInput = document.getElementById("searchInput");
+  if (searchInput) {
+    searchInput.addEventListener("input", renderList);
+  }
+
+  // Shortcut Keyboard
+  document.addEventListener("keydown", (e) => {
+    if (!flashcardView.classList.contains("active")) return;
+    if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
+
+    if (e.code === "Space") {
+      e.preventDefault();
+      flipCard();
+    } else if (e.code === "ArrowRight") {
+      nextCard();
+    } else if (e.code === "ArrowLeft") {
+      prevCard();
+    } else if (e.key.toLowerCase() === "k") {
+      setCardStatus(true);
+    } else if (e.key.toLowerCase() === "u") {
+      setCardStatus(false);
+    }
+  });
+
+  // Jalankan pertama kali
+  buildDeck(false);
+  renderList();
+});
