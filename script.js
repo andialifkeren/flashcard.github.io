@@ -435,7 +435,7 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-    // 10. Klik Tombol Next di Kuis + Auto-Scroll ke Atas
+   // 10. Klik Tombol Next di Kuis + Pasang Layar Tepat di Kotak Kuis
     if (e.target.closest("#nextQuizBtn")) {
       if (quizIndex + 1 < quizQuestions.length) {
         quizIndex++;
@@ -444,14 +444,16 @@ document.addEventListener("DOMContentLoaded", () => {
         startQuiz();
       }
       requestAnimationFrame(() => {
-        window.scrollTo({
-          top: 0,
-          behavior: "smooth"
-        });
+        const quizBox = document.getElementById("quizContainer");
+        if (quizBox) {
+          const yOffset = quizBox.getBoundingClientRect().top + window.scrollY - 12;
+          window.scrollTo({
+            top: yOffset,
+            behavior: "smooth"
+          });
+        }
       });
     }
-  });
-
   // Filter Flashcard & Filter Kuis
   const statusFilter = document.getElementById("statusFilter");
   if (statusFilter) {
