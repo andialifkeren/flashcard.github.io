@@ -52,7 +52,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = "zh-CN";
-    utterance.rate = 0.85;
+    utterance.rate = 1.0;
     utterance.volume = 1.0;
 
     if (availableVoices.length === 0) {
