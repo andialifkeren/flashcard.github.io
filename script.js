@@ -396,15 +396,18 @@ document.addEventListener("DOMContentLoaded", () => {
       nextBtn.textContent = quizIndex + 1 < quizQuestions.length ? "Soal Berikutnya →" : "Selesai & Ulangi Bab Ini ↺";
       nextBtn.classList.remove("hidden");
 
-      // Otomatis scroll halus ke bawah agar tombol Next langsung terlihat di HP
-      setTimeout(() => {
-        nextBtn.scrollIntoView({ behavior: "smooth", block: "nearest" });
-      }, 80);
+      // Paksa browser menghitung ulang tinggi halaman lalu scroll ke bawah
+      requestAnimationFrame(() => {
+        window.scrollTo({
+          top: document.documentElement.scrollHeight,
+          behavior: "smooth"
+        });
+      });
 
       return;
     }
 
-    // 9. Klik Tombol Next di Kuis + Auto-Scroll ke Soal Baru
+    // 9. Klik Tombol Next di Kuis + Auto-Scroll ke Atas
     if (e.target.closest("#nextQuizBtn")) {
       if (quizIndex + 1 < quizQuestions.length) {
         quizIndex++;
@@ -412,7 +415,12 @@ document.addEventListener("DOMContentLoaded", () => {
       } else {
         startQuiz();
       }
-      document.getElementById("quizContainer").scrollIntoView({ behavior: "smooth", block: "start" });
+      requestAnimationFrame(() => {
+        window.scrollTo({
+          top: 0,
+          behavior: "smooth"
+        });
+      });
     }
   });
 
